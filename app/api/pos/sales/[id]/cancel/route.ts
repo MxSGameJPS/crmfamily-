@@ -10,6 +10,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const input = parseCancelSalePayload(payload);
     const preferredCompanyId = typeof payload.companyId === "string" ? payload.companyId : null;
     const { auth, supabase, selectedCompany } = await getPosHubContext(preferredCompanyId);
+    if (selectedCompany.business_type === "household") {
+      return NextResponse.json({ error: "Casa & Família não possui vendas para cancelar." }, { status: 400 });
+    }
     const service = createPosService(supabase, auth, selectedCompany.id);
     await service.cancelSale(id, input.reason, input.refundSessionId);
     return NextResponse.json({ ok: true });
