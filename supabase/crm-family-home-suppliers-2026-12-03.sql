@@ -169,28 +169,28 @@ begin
     'household_tasks'
   ]
   loop
-    execute format('drop policy if exists %I_select on public.%I', t, t);
+    execute format('drop policy if exists %I on public.%I', t || '_select', t);
     execute format(
-      'create policy %I_select on public.%I for select to authenticated using ((auth.jwt()->''app_metadata''->>''role'') = ''super_admin'' or company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
-      t, t
+      'create policy %I on public.%I for select to authenticated using ((auth.jwt()->''app_metadata''->>''role'') = ''super_admin'' or company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
+      t || '_select', t
     );
 
-    execute format('drop policy if exists %I_insert on public.%I', t, t);
+    execute format('drop policy if exists %I on public.%I', t || '_insert', t);
     execute format(
-      'create policy %I_insert on public.%I for insert to authenticated with check ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
-      t, t
+      'create policy %I on public.%I for insert to authenticated with check ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
+      t || '_insert', t
     );
 
-    execute format('drop policy if exists %I_update on public.%I', t, t);
+    execute format('drop policy if exists %I on public.%I', t || '_update', t);
     execute format(
-      'create policy %I_update on public.%I for update to authenticated using ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid) with check ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
-      t, t
+      'create policy %I on public.%I for update to authenticated using ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid) with check ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
+      t || '_update', t
     );
 
-    execute format('drop policy if exists %I_delete on public.%I', t, t);
+    execute format('drop policy if exists %I on public.%I', t || '_delete', t);
     execute format(
-      'create policy %I_delete on public.%I for delete to authenticated using ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
-      t, t
+      'create policy %I on public.%I for delete to authenticated using ((auth.jwt()->''app_metadata''->>''role'') in (''store_admin'',''store_user'') and company_id = nullif(auth.jwt()->''app_metadata''->>''company_id'','''')::uuid)',
+      t || '_delete', t
     );
   end loop;
 end
