@@ -36,6 +36,7 @@ export async function POST(request: Request) {
         id: company.id,
         name: company.name,
         slug: company.slug,
+        businessType: company.business_type,
       },
     });
   } catch (error) {
