@@ -49,13 +49,20 @@ export function Sidebar({ role, companyName, companySlug, userName }: Props) {
   const items = useMemo<readonly NavItem[]>(() => {
     if (role === "super_admin") return superItems;
 
+    if (brand.key === "housepet") {
+      return [
+        ["/dashboard", "Visão geral", "⌂"],
+        ["/dashboard/casa", "Casa e família", "♥"],
+        ["/dashboard/financeiro", "Financeiro", "$"],
+        ["/dashboard/alertas", "Central de alertas", "●"],
+      ];
+    }
+
     const specialized: readonly NavItem[] = brand.key === "schemmer"
       ? [["/dashboard/assistencia", "Assistência técnica", "⚙"]]
-      : brand.key === "housepet"
-        ? [["/dashboard/pets", "Pets e agenda", "♥"]]
-        : brand.key === "sedux"
-          ? [["/dashboard/catalogo", "Variações, kits e validade", "◆"]]
-          : [];
+      : brand.key === "sedux"
+        ? [["/dashboard/catalogo", "Variações, kits e validade", "◆"]]
+        : [];
 
     return [baseStoreItems[0], ...specialized, ...baseStoreItems.slice(1)];
   }, [role, brand.key]);
