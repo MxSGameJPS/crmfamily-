@@ -57,6 +57,7 @@ export function SchemmerProductForm({ categories = [] }: { categories?: string[]
   return (
     <SafeActionForm action={createSchemmerProduct} className="form-grid" successMessage="Produto cadastrado com sucesso.">
       <label>SKU base<input name="sku" required placeholder="Ex.: CAP-IP12" /></label>
+      <label>Código do produto<input name="product_code" placeholder="Ex.: 1548" /></label>
       <label>Código de barras<input name="barcode" placeholder="Opcional" /></label>
       <label className="wide">Nome<input name="name" required placeholder="Ex.: Capa para iPhone 12" /></label>
       <label>Categoria<input name="category" list="schemmer-category-options" placeholder="Selecione ou digite uma nova" autoComplete="off" /></label>
