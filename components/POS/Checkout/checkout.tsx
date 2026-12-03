@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CustomerPicker } from "@/components/POS/CustomerPicker/customerPicker";
 import { brl } from "@/lib/format";
 import type { PosCartItem, PosCatalogItem, PosCustomer, PosPaymentMethod } from "@/modules/pos/pos.types";
 import styles from "./checkout.module.css";
@@ -395,12 +396,7 @@ export function Checkout({
         </div>
 
         <div className={styles.customerArea}>
-          <label>Cliente
-            <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-              <option value="">Consumidor não identificado</option>
-              {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` — ${customer.phone}` : ""}</option>)}
-            </select>
-          </label>
+          <CustomerPicker customers={customers} value={customerId} onChange={setCustomerId} />
           <label>Desconto (R$)<input type="number" min="0" step="0.01" value={discount} onChange={(event) => setDiscount(Number(event.target.value))} /></label>
         </div>
 
