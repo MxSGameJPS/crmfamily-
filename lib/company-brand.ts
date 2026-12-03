@@ -18,7 +18,7 @@ export function getCompanyBrand(slug?: string | null, name?: string | null): Com
   }
 
   if (["house-pet", "petshop"].includes(normalized) || name?.toLowerCase().includes("house pet")) {
-    return { key: "housepet", name: "House Pet", short: "HP", className: "theme-housepet", businessLabel: "Estética e cuidado animal" };
+    return { key: "housepet", name: name ?? "Casa & Família", short: "CF", className: "theme-housepet", businessLabel: "Controle pessoal, familiar e da casa" };
   }
 
   return { key: "family", name: name ?? "CRM Family", short: "CF", className: "theme-family", businessLabel: "Gestão multiloja" };
