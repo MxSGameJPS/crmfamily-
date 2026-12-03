@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Atualização CRM Family — 03/12/2026</title>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Atualização CRM Family — 03/12/2026</h1>
+      <p>Substituição do módulo pet, melhorias de busca, comparação de fornecedores e navegação para estoque baixo.</p>
+    </header>
+
+    <section>
+      <h2>Casa e família</h2>
+      <p>A antiga experiência operacional da House Pet foi substituída por um módulo de controle pessoal, familiar e doméstico.</p>
+      <ul>
+        <li>Cadastro de membros da família.</li>
+        <li>Lista de compras com quantidade, categoria, prioridade e valor estimado.</li>
+        <li>Tarefas domésticas com responsável, prazo e prioridade.</li>
+        <li>Integração com o módulo Financeiro para despesas e contas da casa.</li>
+        <li>Central de alertas domésticos.</li>
+        <li>Rota antiga <code>/dashboard/pets</code> redireciona para <code>/dashboard/casa</code>.</li>
+        <li>O perfil doméstico não aparece mais como empresa de venda no PDV Central.</li>
+      </ul>
+      <p>As tabelas antigas de pets e atendimentos foram preservadas como histórico e não são apagadas por esta atualização.</p>
+    </section>
+
+    <section>
+      <h2>Sedux e Schemmer Cell</h2>
+      <ul>
+        <li>Pesquisa de clientes por nome, documento, telefone ou e-mail.</li>
+        <li>Pesquisa de produtos por nome, código interno, SKU, código de barras e categoria.</li>
+        <li>Código interno de produto disponível também para a Schemmer Cell.</li>
+        <li>Filtro direto de produtos com estoque baixo.</li>
+        <li>Alertas de estoque abrem diretamente o catálogo filtrado.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Fornecedores</h2>
+      <p>Foi criada a relação produto-fornecedor-preço.</p>
+      <ul>
+        <li>Cadastro do preço do mesmo produto em diferentes fornecedores.</li>
+        <li>Código do produto no fornecedor e quantidade mínima.</li>
+        <li>Busca por nome, código interno e SKU.</li>
+        <li>Resultados ordenados automaticamente do menor para o maior preço.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Banco de dados</h2>
+      <p>Migration: <code>supabase/crm-family-home-suppliers-2026-12-03.sql</code>.</p>
+      <p>Novas tabelas: <code>supplier_products</code>, <code>household_members</code>, <code>household_shopping_items</code> e <code>household_tasks</code>.</p>
+      <p>Todas as novas tabelas utilizam RLS por <code>company_id</code> e grants explícitos para usuários autenticados.</p>
+    </section>
+  </main>
+</body>
+</html>
