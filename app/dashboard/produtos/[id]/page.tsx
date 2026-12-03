@@ -16,7 +16,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   ]);
   if (!product) notFound();
   const brand = getCompanyBrand(company?.slug, company?.name);
-  const isSedux = brand.key === "sedux";
+  const showProductCode = brand.key === "sedux" || brand.key === "schemmer";
   const categoryOptions = Array.from(
     new Set((categoryRows ?? []).map((row) => (row.category ?? "").trim()).filter((category) => category.length > 0)),
   ).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -25,7 +25,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     <section className="panel"><div className="panel-body"><form action={updateProduct} className="form-grid">
       <input type="hidden" name="id" value={product.id}/>
       <label>SKU<input name="sku" required defaultValue={product.sku}/></label>
-      {isSedux ? <label>Código do produto<input name="product_code" defaultValue={product.product_code ?? ""} placeholder="Ex.: 1548"/></label> : null}
+      {showProductCode ? <label>Código do produto<input name="product_code" defaultValue={product.product_code ?? ""} placeholder="Ex.: 1548"/></label> : null}
       <label>Código de barras<input name="barcode" defaultValue={product.barcode ?? ""}/></label>
       <label className="wide">Nome<input name="name" required defaultValue={product.name}/></label><label>Categoria<input name="category" list="product-category-options" autoComplete="off" defaultValue={product.category ?? ""}/></label><datalist id="product-category-options">{categoryOptions.map((category) => <option key={category} value={category} />)}</datalist><label>Estoque mínimo<input name="min_stock" type="number" step="0.001" min="0" defaultValue={product.min_stock}/></label>
       <label>Custo (R$)<input name="cost" type="number" step="0.01" min="0" defaultValue={product.cost}/></label><label>Preço (R$)<input name="price" type="number" step="0.01" min="0" defaultValue={product.price}/></label>
