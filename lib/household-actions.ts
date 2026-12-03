@@ -135,10 +135,22 @@ export async function createHouseholdTask(formData: FormData) {
     ? text(formData, "priority")
     : "normal";
 
+  const assignedMemberId = optional(formData, "assigned_member_id");
+  if (assignedMemberId) {
+    const { data: member } = await supabase
+      .from("household_members")
+      .select("id")
+      .eq("id", assignedMemberId)
+      .eq("company_id", auth.companyId!)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!member) throw new Error("Responsável inválido para esta família.");
+  }
+
   const { error } = await supabase.from("household_tasks").insert({
     company_id: auth.companyId,
     title,
-    assigned_member_id: optional(formData, "assigned_member_id"),
+    assigned_member_id: assignedMemberId,
     due_date: optional(formData, "due_date"),
     priority,
     notes: optional(formData, "notes"),
