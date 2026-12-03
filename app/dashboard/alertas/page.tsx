@@ -24,6 +24,89 @@ export default async function AlertsPage() {
   const brand = getCompanyBrand(company?.slug, company?.name);
   const today = saoPauloDateKey();
 
+  if (brand.key === "housepet") {
+    const [{ data: tasks }, { data: shopping }, { data: financial }] = await Promise.all([
+      supabase
+        .from("household_tasks")
+        .select("id,title,due_date,priority,status")
+        .eq("status", "pending")
+        .order("due_date", { ascending: true, nullsFirst: false }),
+      supabase
+        .from("household_shopping_items")
+        .select("id,item_name,quantity,unit,priority,estimated_price")
+        .eq("is_purchased", false)
+        .order("priority", { ascending: false }),
+      supabase
+        .from("financial_transactions")
+        .select("id,description,amount,due_date,status,transaction_type")
+        .eq("status", "pending")
+        .order("due_date"),
+    ]);
+
+    const overdueTasks = (tasks ?? []).filter((task) => task.due_date && task.due_date < today);
+    const dueTasks = (tasks ?? []).filter((task) => task.due_date && task.due_date <= today);
+    const urgentShopping = (shopping ?? []).filter((item) => item.priority === "high");
+    const dueFinancial = (financial ?? []).filter((row) => row.due_date && row.due_date <= today);
+    const totalAlerts = dueTasks.length + urgentShopping.length + dueFinancial.length;
+
+    return <>
+      <PageHeader eyebrow="ATENÇÃO" title="Central da casa" description="Tarefas, compras prioritárias e contas que precisam de atenção." />
+      <div className="stat-grid">
+        <div className={"stat-card " + (totalAlerts ? "warning" : "success")}><span>Alertas ativos</span><strong>{totalAlerts}</strong><small>{totalAlerts ? "Exigem atenção" : "Tudo em ordem"}</small></div>
+        <div className={"stat-card " + (overdueTasks.length ? "warning" : "")}><span>Tarefas atrasadas</span><strong>{overdueTasks.length}</strong><small>{dueTasks.length} vencendo/atrasadas</small></div>
+        <div className={"stat-card " + (urgentShopping.length ? "warning" : "")}><span>Compras prioritárias</span><strong>{urgentShopping.length}</strong><small>{shopping?.length ?? 0} itens pendentes</small></div>
+        <div className={"stat-card " + (dueFinancial.length ? "warning" : "")}><span>Contas vencendo/vencidas</span><strong>{dueFinancial.length}</strong><small>Financeiro doméstico</small></div>
+      </div>
+
+      <div className="grid-2">
+        <section className="panel">
+          <div className="panel-head"><h2>Tarefas</h2><Link href="/dashboard/casa" className="secondary">Abrir casa e família</Link></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Tarefa</th><th>Prazo</th><th>Prioridade</th></tr></thead>
+              <tbody>
+                {(tasks ?? []).map((task) => (
+                  <tr key={task.id} className={task.due_date && task.due_date < today ? "low-stock-row critical" : task.priority === "high" ? "low-stock-row" : ""}>
+                    <td><strong>{task.title}</strong></td>
+                    <td>{task.due_date ? dateBR(task.due_date) : "—"}</td>
+                    <td><span className={"badge " + (task.priority === "high" ? "warning" : "")}>{task.priority === "high" ? "Alta" : task.priority === "low" ? "Baixa" : "Normal"}</span></td>
+                  </tr>
+                ))}
+                {!tasks?.length ? <tr><td colSpan={3} className="empty">Nenhuma tarefa pendente.</td></tr> : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head"><h2>Lista de compras</h2><Link href="/dashboard/casa" className="secondary">Abrir lista</Link></div>
+          <div className="panel-body alert-stack">
+            {(shopping ?? []).map((item) => (
+              <div className={"alert-line " + (item.priority === "high" ? "warning" : "")} key={item.id}>
+                <strong>{item.item_name}</strong>
+                <span>{item.quantity} {item.unit ?? ""} • {brl(Number(item.estimated_price) * Number(item.quantity))}</span>
+              </div>
+            ))}
+            {!shopping?.length ? <p className="empty">Nenhum item pendente na lista de compras.</p> : null}
+          </div>
+        </section>
+      </div>
+
+      <section className="panel section-gap">
+        <div className="panel-head"><h2>Financeiro doméstico</h2><Link href="/dashboard/financeiro" className="secondary">Abrir financeiro</Link></div>
+        <div className="panel-body alert-stack">
+          {dueFinancial.map((row) => (
+            <div className="alert-line warning" key={row.id}>
+              <strong>{row.description}</strong>
+              <span>{row.due_date ? dateBR(row.due_date) : "Sem vencimento"} • {brl(row.amount)}</span>
+            </div>
+          ))}
+          {!dueFinancial.length ? <p className="empty">Nenhuma conta urgente.</p> : null}
+        </div>
+      </section>
+    </>;
+  }
+
   const [{ data: products }, { data: receivables }, { data: financial }] = await Promise.all([
     supabase.from("products").select("id,name,sku,stock_qty,min_stock").eq("is_active", true),
     supabase.from("receivables").select("id,amount_total,amount_paid,due_date,status,customers(name)").in("status", ["open","partial"]).order("due_date"),
@@ -46,17 +129,6 @@ export default async function AlertsPage() {
     specialized = <section className="panel"><div className="panel-head"><h2>Assistência técnica</h2><Link href="/dashboard/assistencia" className="secondary">Abrir assistência</Link></div><div className="table-wrap"><table><thead><tr><th>OS</th><th>Cliente</th><th>Aparelho</th><th>Previsão</th><th>Alerta</th></tr></thead><tbody>
       {(orders ?? []).map((o) => <tr key={o.id}><td>#{o.order_number}</td><td>{relationOne(o.customers)?.name ?? "—"}</td><td>{o.device_brand} {o.device_model}</td><td>{o.estimated_delivery ? dateBR(o.estimated_delivery) : "—"}</td><td><span className={`badge ${o.status === "ready" ? "success" : o.status === "awaiting_part" ? "warning" : ""}`}>{o.status === "ready" ? "Pronto para retirada" : o.status === "awaiting_part" ? "Aguardando peça" : "Em atendimento"}</span></td></tr>)}
       {!orders?.length ? <tr><td colSpan={5} className="empty">Nenhum alerta da assistência.</td></tr> : null}
-    </tbody></table></div></section>;
-  }
-
-  if (brand.key === "housepet") {
-    const start = new Date(`${today}T00:00:00-03:00`);
-    const end = new Date(`${today}T23:59:59.999-03:00`);
-    const { data: appointments } = await supabase.from("pet_appointments").select("id,service_type,scheduled_at,status,pets(name),customers(name,phone)").gte("scheduled_at", start.toISOString()).lte("scheduled_at", end.toISOString()).neq("status", "cancelled").order("scheduled_at");
-    specializedCount = appointments?.length ?? 0;
-    specialized = <section className="panel"><div className="panel-head"><h2>Agenda de hoje</h2><Link href="/dashboard/pets" className="secondary">Abrir agenda</Link></div><div className="table-wrap"><table><thead><tr><th>Hora</th><th>Pet</th><th>Tutor</th><th>Serviço</th><th>Status</th></tr></thead><tbody>
-      {appointments?.map((a) => <tr key={a.id}><td>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(a.scheduled_at))}</td><td><strong>{relationOne(a.pets)?.name ?? "—"}</strong></td><td>{relationOne(a.customers)?.name ?? "—"}</td><td>{a.service_type}</td><td><span className={`badge ${a.status === "ready" ? "success" : "warning"}`}>{a.status === "ready" ? "Pronto" : a.status === "confirmed" ? "Confirmado" : a.status === "in_service" ? "Em atendimento" : "Agendado"}</span></td></tr>)}
-      {!appointments?.length ? <tr><td colSpan={5} className="empty">Nenhum atendimento marcado para hoje.</td></tr> : null}
     </tbody></table></div></section>;
   }
 
@@ -87,7 +159,7 @@ export default async function AlertsPage() {
     </div>
 
     <div className="grid-2">
-      <section className="panel"><div className="panel-head"><h2>Estoque</h2><Link href="/dashboard/compras" className="secondary">Ir para compras</Link></div><div className="table-wrap"><table><thead><tr><th>Produto</th><th>SKU</th><th>Atual</th><th>Mínimo</th><th>Status</th></tr></thead><tbody>
+      <section className="panel"><div className="panel-head"><h2>Estoque</h2><Link href="/dashboard/produtos?estoque=baixo" className="secondary">Ver estoque baixo</Link></div><div className="table-wrap"><table><thead><tr><th>Produto</th><th>SKU</th><th>Atual</th><th>Mínimo</th><th>Status</th></tr></thead><tbody>
         {low.map((p) => <tr key={p.id} className="low-stock-row"><td><strong>{p.name}</strong></td><td>{p.sku}</td><td>{p.stock_qty}</td><td>{p.min_stock}</td><td><span className={`badge ${Number(p.stock_qty) <= 0 ? "danger" : "warning"}`}>{Number(p.stock_qty) <= 0 ? "Sem estoque" : "Estoque mínimo"}</span></td></tr>)}
         {!low.length ? <tr><td colSpan={5} className="empty">Estoque em ordem.</td></tr> : null}
       </tbody></table></div></section>
