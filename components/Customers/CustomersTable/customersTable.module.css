@@ -1,0 +1,15 @@
+.controls {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border, #edf0f4);
+}
+
+.controls input {
+  width: min(680px, 100%);
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--border, #d9dee7);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
