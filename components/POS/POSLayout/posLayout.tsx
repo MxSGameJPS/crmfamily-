@@ -9,6 +9,7 @@ import styles from "./posLayout.module.css";
 type CompanyOption = {
   id: string;
   name: string;
+  businessType: string;
 };
 
 type Props = {
@@ -17,16 +18,21 @@ type Props = {
   brandShort: string;
   userName: string;
   cashOpen: boolean;
+  householdMode?: boolean;
   centralMode?: boolean;
   selectedCompanyId?: string;
   companies?: CompanyOption[];
   children: React.ReactNode;
 };
 
-const items = [
+const retailItems = [
   ["/caixa", "Frente de caixa", "PDV"],
   ["/caixa/agenda", "Agenda", "Hoje"],
   ["/caixa/historico", "Histórico", "Vendas"],
+] as const;
+
+const householdItems = [
+  ["/caixa", "Casa & família", "Gestão rápida"],
 ] as const;
 
 export function POSLayout({
@@ -35,6 +41,7 @@ export function POSLayout({
   brandShort,
   userName,
   cashOpen,
+  householdMode = false,
   centralMode = false,
   selectedCompanyId,
   companies = [],
@@ -45,6 +52,7 @@ export function POSLayout({
   const [loggingOut, setLoggingOut] = useState(false);
   const [switchingCompany, setSwitchingCompany] = useState(false);
   const [switchError, setSwitchError] = useState("");
+  const items = householdMode ? householdItems : retailItems;
 
   async function logout() {
     if (loggingOut) return;
@@ -57,7 +65,7 @@ export function POSLayout({
 
   async function switchCompany(companyId: string) {
     if (!companyId || companyId === selectedCompanyId || switchingCompany) return;
-    if (!window.confirm("Trocar a empresa ativa do PDV? Uma venda em andamento será descartada.")) return;
+    if (!window.confirm("Trocar a operação ativa? Dados ainda não salvos desta tela serão descartados.")) return;
 
     setSwitchingCompany(true);
     setSwitchError("");
@@ -69,12 +77,13 @@ export function POSLayout({
         body: JSON.stringify({ companyId }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível trocar a empresa.");
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível trocar a operação.");
 
+      router.push("/caixa");
       router.refresh();
       setSwitchingCompany(false);
     } catch (error) {
-      setSwitchError(error instanceof Error ? error.message : "Não foi possível trocar a empresa.");
+      setSwitchError(error instanceof Error ? error.message : "Não foi possível trocar a operação.");
       setSwitchingCompany(false);
     }
   }
@@ -85,13 +94,13 @@ export function POSLayout({
         <div className={styles.brandBlock}>
           <span className={styles.brandMark}>{brandShort}</span>
           <div>
-            <span className={styles.kicker}>{centralMode ? "PDV CENTRAL" : "FRENTE DE CAIXA"}</span>
+            <span className={styles.kicker}>{centralMode ? "CENTRAL DE OPERAÇÕES" : "FRENTE DE CAIXA"}</span>
             <strong>{companyName}</strong>
             <small>{businessLabel}</small>
           </div>
         </div>
 
-        <nav className={styles.nav} aria-label="Navegação do caixa">
+        <nav className={`${styles.nav} ${householdMode ? styles.singleNav : ""}`} aria-label="Navegação do caixa">
           {items.map(([href, label, detail]) => {
             const active = href === "/caixa" ? pathname === href : pathname.startsWith(href);
             return (
@@ -106,12 +115,12 @@ export function POSLayout({
         <div className={styles.operator}>
           {centralMode && companies.length > 1 ? (
             <label className={styles.companySwitch}>
-              <small>Empresa da venda</small>
+              <small>Operação ativa</small>
               <select
                 value={selectedCompanyId}
                 onChange={(event) => void switchCompany(event.target.value)}
                 disabled={switchingCompany}
-                aria-label="Empresa ativa do PDV"
+                aria-label="Operação ativa"
               >
                 {companies.map((company) => (
                   <option key={company.id} value={company.id}>{company.name}</option>
@@ -121,8 +130,8 @@ export function POSLayout({
             </label>
           ) : null}
 
-          <span className={`${styles.cashStatus} ${cashOpen ? styles.open : styles.closed}`}>
-            <i /> {cashOpen ? "Caixa aberto" : "Caixa fechado"}
+          <span className={`${styles.cashStatus} ${householdMode ? styles.home : cashOpen ? styles.open : styles.closed}`}>
+            <i /> {householdMode ? "Modo casa" : cashOpen ? "Caixa aberto" : "Caixa fechado"}
           </span>
           <div>
             <small>Operador</small>
@@ -134,7 +143,7 @@ export function POSLayout({
 
       <main className={styles.content}>{children}</main>
 
-      <nav className={styles.mobileNav} aria-label="Navegação móvel do caixa">
+      <nav className={`${styles.mobileNav} ${householdMode ? styles.singleNav : ""}`} aria-label="Navegação móvel do caixa">
         {items.map(([href, label]) => {
           const active = href === "/caixa" ? pathname === href : pathname.startsWith(href);
           return <Link key={href} href={href} className={active ? styles.active : ""}>{label}</Link>;
