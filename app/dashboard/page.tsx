@@ -105,11 +105,81 @@ export default async function DashboardPage() {
   const debt = (receivablesR.data ?? []).reduce((a, r) => a + Number(r.amount_total) - Number(r.amount_paid), 0);
   const profit = grossProfit(saleItemsR.data ?? []);
   const brand = getCompanyBrand(companyR.data?.slug, companyR.data?.name);
+
+  if (brand.key === "housepet") {
+    const [{ data: members }, { data: shopping }, { data: tasks }, { data: householdFinancial }] = await Promise.all([
+      supabase.from("household_members").select("id").eq("is_active", true),
+      supabase.from("household_shopping_items").select("id,quantity,estimated_price,is_purchased,priority").eq("is_purchased", false),
+      supabase.from("household_tasks").select("id,title,due_date,priority,status").eq("status", "pending").order("due_date", { ascending: true, nullsFirst: false }).limit(8),
+      supabase.from("financial_transactions").select("transaction_type,amount,status,due_date").order("created_at", { ascending: false }),
+    ]);
+
+    const pendingShopping = shopping ?? [];
+    const pendingTasks = tasks ?? [];
+    const estimate = pendingShopping.reduce((total, item) => total + Number(item.estimated_price) * Number(item.quantity), 0);
+    const paidHousehold = (householdFinancial ?? []).filter((row) => row.status === "paid");
+    const householdIncome = paidHousehold.filter((row) => row.transaction_type === "income").reduce((total, row) => total + Number(row.amount), 0);
+    const householdExpense = paidHousehold.filter((row) => row.transaction_type === "expense").reduce((total, row) => total + Number(row.amount), 0);
+
+    return (
+      <>
+        <PageHeader eyebrow="PAINEL PESSOAL" title={companyR.data?.name ?? "Casa & Família"} description="Resumo pessoal, familiar e doméstico." />
+
+        <Link href="/dashboard/casa" className="module-shortcut">
+          <div>
+            <span className="eyebrow">CASA & FAMÍLIA</span>
+            <strong>Organização doméstica</strong>
+            <p>Lista de compras, tarefas, responsáveis e rotina familiar em um único lugar.</p>
+          </div>
+          <span>→</span>
+        </Link>
+
+        <div className="stat-grid">
+          <StatCard label="Pessoas" value={String(members?.length ?? 0)} hint="membros cadastrados" />
+          <StatCard label="Compras pendentes" value={String(pendingShopping.length)} hint={brl(estimate) + " estimados"} tone={pendingShopping.length ? "warning" : "success"} />
+          <StatCard label="Tarefas pendentes" value={String(pendingTasks.length)} hint="rotina da casa" tone={pendingTasks.length ? "warning" : "success"} />
+          <StatCard label="Saldo realizado" value={brl(householdIncome - householdExpense)} hint={"Entradas " + brl(householdIncome) + " • Saídas " + brl(householdExpense)} tone="success" />
+        </div>
+
+        <div className="grid-2">
+          <section className="panel">
+            <div className="panel-head"><h2>Próximas tarefas</h2><Link href="/dashboard/casa" className="secondary">Abrir casa e família</Link></div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Tarefa</th><th>Prazo</th><th>Prioridade</th></tr></thead>
+                <tbody>
+                  {pendingTasks.map((task) => (
+                    <tr key={task.id} className={task.priority === "high" ? "low-stock-row" : ""}>
+                      <td><strong>{task.title}</strong></td>
+                      <td>{task.due_date ? dateBR(task.due_date) : "—"}</td>
+                      <td><span className={"badge " + (task.priority === "high" ? "warning" : "")}>{task.priority === "high" ? "Alta" : task.priority === "low" ? "Baixa" : "Normal"}</span></td>
+                    </tr>
+                  ))}
+                  {!pendingTasks.length ? <tr><td colSpan={3} className="empty">Nenhuma tarefa pendente.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h2>Lista de compras</h2><Link href="/dashboard/casa" className="secondary">Abrir lista</Link></div>
+            <div className="panel-body alert-stack">
+              {pendingShopping.slice(0, 8).map((item) => (
+                <div className={"alert-line " + (item.priority === "high" ? "warning" : "")} key={item.id}>
+                  <strong>{item.quantity}x</strong>
+                  <span>{brl(Number(item.estimated_price) * Number(item.quantity))}</span>
+                </div>
+              ))}
+              {!pendingShopping.length ? <p className="empty">Nenhum item pendente na lista de compras.</p> : null}
+            </div>
+          </section>
+        </div>
+      </>
+    );
+  }
   const module = brand.key === "schemmer"
     ? { href: "/dashboard/assistencia", title: "Assistência técnica", text: "Gerencie ordens de serviço, IMEI, garantias e aparelhos prontos para retirada." }
-    : brand.key === "housepet"
-      ? { href: "/dashboard/pets", title: "Pets e agenda", text: "Acesse os pets cadastrados e os atendimentos de banho e tosa." }
-      : brand.key === "sedux"
+    : brand.key === "sedux"
         ? { href: "/dashboard/catalogo", title: "Catálogo especial", text: "Controle variações, kits e produtos próximos da validade." }
         : null;
 
@@ -118,7 +188,7 @@ export default async function DashboardPage() {
       <PageHeader eyebrow="PAINEL DA LOJA" title={companyR.data?.name ?? "Minha empresa"} description="Resumo operacional e financeiro da empresa." />
 
       {low.length > 0 ? (
-        <a href="/dashboard/produtos" className={`stock-alert dashboard-stock-alert ${outOfStock.length > 0 ? "critical" : ""}`} role="alert">
+        <a href="/dashboard/produtos?estoque=baixo" className={`stock-alert dashboard-stock-alert ${outOfStock.length > 0 ? "critical" : ""}`} role="alert">
           <div className="stock-alert-icon">!</div>
           <div className="stock-alert-copy">
             <strong>{outOfStock.length > 0 ? "Reposição urgente de estoque" : "Produtos no estoque mínimo"}</strong>
