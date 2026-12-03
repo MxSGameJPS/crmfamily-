@@ -35,7 +35,6 @@ export async function getPosHubContext(preferredCompanyId?: string | null) {
       .from("companies")
       .select("id,name,slug,business_type")
       .eq("is_active", true)
-      .neq("business_type", "household")
       .order("name");
 
     if (error) throw new Error(error.message);
