@@ -15,9 +15,11 @@ const brandColors = {
 
 export default async function CashierLayout({ children }: { children: React.ReactNode }) {
   const { auth, supabase, selectedCompany, companies, hubEnabled } = await getPosHubContext();
-  const service = createPosService(supabase, auth, selectedCompany.id);
   const brand = getCompanyBrand(selectedCompany.slug, selectedCompany.name);
-  const session = await service.getSessionSummary();
+  const householdMode = selectedCompany.business_type === "household";
+  const session = householdMode
+    ? null
+    : await createPosService(supabase, auth, selectedCompany.id).getSessionSummary();
   const style = { "--brand": brandColors[brand.key] } as CSSProperties;
 
   return (
@@ -28,9 +30,14 @@ export default async function CashierLayout({ children }: { children: React.Reac
         brandShort={brand.short}
         userName={auth.fullName ?? auth.email ?? "Operador"}
         cashOpen={Boolean(session)}
+        householdMode={householdMode}
         centralMode={hubEnabled}
         selectedCompanyId={selectedCompany.id}
-        companies={companies.map((company) => ({ id: company.id, name: company.name }))}
+        companies={companies.map((company) => ({
+          id: company.id,
+          name: getCompanyBrand(company.slug, company.name).name,
+          businessType: company.business_type,
+        }))}
       >
         {children}
       </POSLayout>
