@@ -9,8 +9,13 @@ import { getCompanyBrand } from "@/lib/company-brand";
 import { brl } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ estoque?: string }>;
+}) {
   const auth = await requireStoreUser();
+  const params = await searchParams;
   const supabase = await createClient();
   const [{ data: company }, { data: products }, { data: variants }] = await Promise.all([
     supabase.from("companies").select("name,slug").eq("id", auth.companyId!).single(),
@@ -113,7 +118,12 @@ export default async function ProductsPage() {
       </tbody></table></div></section>
     ) : null}
 
-    <ProductsTable products={rows} variants={allVariants} showProductCode={isSedux} />
+    <ProductsTable
+      products={rows}
+      variants={allVariants}
+      showProductCode={isSedux || isSchemmer}
+      initialLowStock={params.estoque === "baixo"}
+    />
   </>;
 }
 
