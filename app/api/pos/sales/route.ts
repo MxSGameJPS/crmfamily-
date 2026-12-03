@@ -9,6 +9,9 @@ export async function POST(request: Request) {
     const input = parseSalePayload(payload);
     const preferredCompanyId = typeof payload.companyId === "string" ? payload.companyId : null;
     const { auth, supabase, selectedCompany } = await getPosHubContext(preferredCompanyId);
+    if (selectedCompany.business_type === "household") {
+      return NextResponse.json({ error: "Casa & Família não registra vendas pelo PDV." }, { status: 400 });
+    }
     const service = createPosService(supabase, auth, selectedCompany.id);
     const sale = await service.createSale(input);
     return NextResponse.json({ sale });
