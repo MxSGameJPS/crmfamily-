@@ -20,7 +20,7 @@ export default async function DashboardPage() {
 
   if (auth.role === "super_admin") {
     const [companiesR, salesR, saleItemsR, customersR, productsR, financialR, receivablesR] = await Promise.all([
-      supabase.from("companies").select("id,name,slug").eq("is_active", true).order("name"),
+      supabase.from("companies").select("id,name,slug,business_type").eq("is_active", true).order("name"),
       supabase.from("sales").select("company_id,total,status,sold_at").eq("status", "completed"),
       supabase.from("sale_items").select("company_id,line_total,unit_cost,quantity"),
       supabase.from("customers").select("id,company_id").eq("is_active", true),
@@ -36,7 +36,8 @@ export default async function DashboardPage() {
     const products = productsR.data ?? [];
     const financial = financialR.data ?? [];
     const receivables = receivablesR.data ?? [];
-    const lowStock = products.filter((p) => Number(p.stock_qty) <= Number(p.min_stock));
+    const retailCompanyIds = new Set(companies.filter((company) => company.business_type !== "household").map((company) => company.id));
+    const lowStock = products.filter((p) => retailCompanyIds.has(p.company_id) && Number(p.stock_qty) <= Number(p.min_stock));
     const debt = receivables.reduce((a, r) => a + Number(r.amount_total) - Number(r.amount_paid), 0);
     const profit = grossProfit(saleItems);
 
@@ -61,7 +62,7 @@ export default async function DashboardPage() {
             const cProfit = grossProfit(saleItems.filter((r) => r.company_id === company.id));
             return (
               <article className="company-card" key={company.id}>
-                <span className="eyebrow">EMPRESA</span><h3>{company.name}</h3>
+                <span className="eyebrow">EMPRESA</span><h3>{getCompanyBrand(company.slug, company.name).name}</h3>
                 <div className="metrics">
                   <div><small>Vendas</small><strong>{cSales.length}</strong></div>
                   <div><small>Faturamento</small><strong>{brl(cSales.reduce((a, r) => a + Number(r.total), 0))}</strong></div>
@@ -123,7 +124,7 @@ export default async function DashboardPage() {
 
     return (
       <>
-        <PageHeader eyebrow="PAINEL PESSOAL" title={companyR.data?.name ?? "Casa & Família"} description="Resumo pessoal, familiar e doméstico." />
+        <PageHeader eyebrow="PAINEL PESSOAL" title={brand.name} description="Resumo pessoal, familiar e doméstico." />
 
         <Link href="/dashboard/casa" className="module-shortcut">
           <div>
