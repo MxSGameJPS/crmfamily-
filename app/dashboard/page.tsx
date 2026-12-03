@@ -109,7 +109,7 @@ export default async function DashboardPage() {
   if (brand.key === "housepet") {
     const [{ data: members }, { data: shopping }, { data: tasks }, { data: householdFinancial }] = await Promise.all([
       supabase.from("household_members").select("id").eq("is_active", true),
-      supabase.from("household_shopping_items").select("id,quantity,estimated_price,is_purchased,priority").eq("is_purchased", false),
+      supabase.from("household_shopping_items").select("id,item_name,quantity,estimated_price,is_purchased,priority").eq("is_purchased", false),
       supabase.from("household_tasks").select("id,title,due_date,priority,status").eq("status", "pending").order("due_date", { ascending: true, nullsFirst: false }).limit(8),
       supabase.from("financial_transactions").select("transaction_type,amount,status,due_date").order("created_at", { ascending: false }),
     ]);
@@ -166,8 +166,8 @@ export default async function DashboardPage() {
             <div className="panel-body alert-stack">
               {pendingShopping.slice(0, 8).map((item) => (
                 <div className={"alert-line " + (item.priority === "high" ? "warning" : "")} key={item.id}>
-                  <strong>{item.quantity}x</strong>
-                  <span>{brl(Number(item.estimated_price) * Number(item.quantity))}</span>
+                  <strong>{item.item_name}</strong>
+                  <span>{item.quantity}x • {brl(Number(item.estimated_price) * Number(item.quantity))}</span>
                 </div>
               ))}
               {!pendingShopping.length ? <p className="empty">Nenhum item pendente na lista de compras.</p> : null}
