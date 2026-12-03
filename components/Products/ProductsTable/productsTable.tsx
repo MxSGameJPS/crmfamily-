@@ -31,11 +31,13 @@ type ProductsTableProps = {
   products: ProductRow[];
   variants: ProductVariantRow[];
   showProductCode?: boolean;
+  initialLowStock?: boolean;
 };
 
-export function ProductsTable({ products, variants, showProductCode = false }: ProductsTableProps) {
+export function ProductsTable({ products, variants, showProductCode = false, initialLowStock = false }: ProductsTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ativos" | "arquivados" | "todos">("ativos");
+  const [lowStockOnly, setLowStockOnly] = useState(initialLowStock);
 
   const activeCount = products.filter((p) => p.is_active).length;
   const archivedCount = products.filter((p) => !p.is_active).length;
@@ -47,6 +49,13 @@ export function ProductsTable({ products, variants, showProductCode = false }: P
     // Status filter
     if (statusFilter === "ativos" && !product.is_active) return false;
     if (statusFilter === "arquivados" && product.is_active) return false;
+
+    const productVariants = variantsFor(product.id);
+    const isLowStock = productVariants.length
+      ? productVariants.some((variant) => Number(variant.stock_qty) <= Number(variant.min_stock))
+      : Number(product.stock_qty) <= Number(product.min_stock);
+
+    if (lowStockOnly && !isLowStock) return false;
 
     // Search query live filter
     if (!searchQuery.trim()) return true;
@@ -112,6 +121,13 @@ export function ProductsTable({ products, variants, showProductCode = false }: P
         </div>
 
         <nav className={styles.filterNav} aria-label="Filtro de status dos produtos">
+          <button
+            type="button"
+            className={`${styles.filterBtn} ${lowStockOnly ? styles.active : ""}`}
+            onClick={() => setLowStockOnly((current) => !current)}
+          >
+            <span>Estoque baixo</span>
+          </button>
           <button
             type="button"
             className={`${styles.filterBtn} ${statusFilter === "ativos" ? styles.active : ""}`}
