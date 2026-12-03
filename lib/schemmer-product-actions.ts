@@ -95,6 +95,7 @@ export async function createSchemmerProduct(formData: FormData) {
     company_id: auth.companyId,
     sku: baseSku,
     barcode: optional(formData, "barcode"),
+    product_code: optional(formData, "product_code"),
     name,
     description: optional(formData, "description"),
     category: optional(formData, "category"),
@@ -111,9 +112,11 @@ export async function createSchemmerProduct(formData: FormData) {
     .single();
 
   if (productError || !product) {
-    const message = productError?.message.includes("duplicate")
-      ? "Já existe um produto com este SKU nesta empresa."
-      : (productError?.message ?? "Não foi possível cadastrar o produto.");
+    const message = productError?.message.includes("products_company_product_code_uidx") || productError?.message.includes("product_code")
+      ? "Já existe um produto com este código nesta empresa."
+      : productError?.message.includes("duplicate")
+        ? "Já existe um produto com este SKU nesta empresa."
+        : (productError?.message ?? "Não foi possível cadastrar o produto.");
     throw new Error(message);
   }
 
